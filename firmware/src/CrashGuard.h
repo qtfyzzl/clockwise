@@ -124,7 +124,7 @@ static void markStable()
 }
 
 // 给设置页查询：上次是否有主题被隔离。
-static bool hasCrashedTheme()
+inline bool hasCrashedTheme()
 {
     return ClockwiseParams::getInstance()->crashedFile.length() > 0
         || ClockwiseParams::getInstance()->crashedEngine.length() > 0;

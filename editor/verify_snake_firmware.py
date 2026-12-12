@@ -5,7 +5,7 @@ handleSpriteMovement（含擦除矩形、单帧推进、uint8 绘制语义），
 用来在 PC 上验证「流动字」在真机上不会出现缺字 / 擦伤。
 
 输出：
-  canvas/snake-sim.png   仿真关键帧拼图
+  canvas/previews/snake-sim.png   仿真关键帧拼图
   stdout                 与理想画的差异像素数（越接近 0 越好）
 """
 
@@ -22,7 +22,7 @@ import cw_core as cw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(ROOT, "canvas", "snake-text.json")
-OUT = os.path.join(ROOT, "canvas", "snake-sim.png")
+OUT = os.path.join(ROOT, "canvas", "previews", "snake-sim.png")
 
 PANEL = 64
 

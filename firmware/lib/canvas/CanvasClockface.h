@@ -17,7 +17,6 @@
 #include "fonts/hour8pt7b.h"
 #include "fonts/minute7pt7b.h"
 #include "CustomSprite.h"
-#include "CWHttpClient.h"
 
 #define CLOCKFACE_NAME "cw-cf-0x07"
 
@@ -37,7 +36,10 @@ class CanvasClockface : public IClockface
 private:
   Adafruit_GFX *_display;
   CWDateTime *_dateTime;
-  uint16_t delay;
+  uint16_t delay = 100;
+  bool _loaded = false;
+  bool _spriteInfoLogged = false;
+  unsigned long _lastMillis = 0;
 
   void setFont(const char *fontName);
   bool deserializeDefinition();

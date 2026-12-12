@@ -21,7 +21,17 @@
 class MarioClockface: public IClockface {
   private:
     Adafruit_GFX* _display;
-    CWDateTime* _dateTime;
+    CWDateTime* _dateTime = nullptr;
+    EventBus _eventBus;
+    Tile _ground;
+    Object _bush;
+    Object _cloud1;
+    Object _cloud2;
+    Object _hill;
+    Mario _mario;
+    Block _hourBlock;
+    Block _minuteBlock;
+    unsigned long _lastMillis = 0;
     void updateTime();
 
   public:

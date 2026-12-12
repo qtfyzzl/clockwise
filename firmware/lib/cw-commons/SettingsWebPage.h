@@ -214,12 +214,15 @@ function __nextQ(){
 }
 
 function requestGet(path, cb){
-  var xhr = new XMLHttpRequest();
-  xhr.onreadystatechange = function(){
-    if (this.readyState === 2 && this.status === 204) cb(this);
-  };
-  xhr.open('GET', path, true);
-  xhr.send();
+  qrun(function(done){
+    var xhr = new XMLHttpRequest();
+    xhr.onreadystatechange = function(){
+      if (this.readyState === 2 && this.status === 204) cb(this);
+      if (this.readyState === 4) done();
+    };
+    xhr.open('GET', path, true);
+    xhr.send();
+  });
 }
 
 // 注意：服务端不做 URL 解码，值必须原样拼接（不能 encodeURIComponent）
@@ -313,21 +316,24 @@ function deleteTheme(){
   var el = document.getElementById('canvasFile');
   var name = ((el && el.value) || '').trim();
   if (!name) { toast('请先选择一个主题'); return; }
-  if (!confirm('从设备删除主题「' + name + '」？\n\n删除后如果它正是当前使用的主题，' +
-               '设备重启会找不到主题，需要重新选一个。')) return;
+  if (!confirm('从设备删除主题「' + name + '」？\n\n若它是当前主题，删除后会自动切到下一个本地主题。')) return;
 
-  var xhr = new XMLHttpRequest();
-  xhr.onreadystatechange = function(){
-    if (this.readyState !== 4) return;
-    if (this.status === 204) {
-      toast('已删除 ' + name);
-      refreshThemes();
-    } else {
-      toast('删除失败 HTTP ' + this.status);
-    }
-  };
-  xhr.open('POST', '/theme-delete?name=' + name, true);
-  xhr.send();
+  qrun(function(done){
+    var xhr = new XMLHttpRequest();
+    xhr.onreadystatechange = function(){
+      if (this.readyState !== 4) return;
+      if (this.status === 204) {
+        toast('已删除 ' + name);
+        delete __previewCache[name];
+        reloadSettings();
+      } else {
+        toast('删除失败 HTTP ' + this.status);
+      }
+      done();
+    };
+    xhr.open('POST', '/theme-delete?name=' + name, true);
+    xhr.send();
+  });
 }
 
 // ---------------- 主题预览 ----------------
@@ -482,18 +488,30 @@ function previewTheme(name){
 }
 
 // 立即切到下一个本地主题（热切换，无需重启）
-function rotateNow(){  var xhr = new XMLHttpRequest();
-  xhr.onreadystatechange = function(){
-    if (this.readyState === 4) toast('已切换到下一个主题');
-  };
-  xhr.open('POST', '/rotate', true);
-  xhr.send();
+function rotateNow(){
+  qrun(function(done){
+    var xhr = new XMLHttpRequest();
+    xhr.onreadystatechange = function(){
+      if (this.readyState !== 4) return;
+      if (this.status === 204) {
+        toast('已切换到下一个主题');
+        reloadSettings();
+      } else {
+        toast('切换失败 HTTP ' + this.status);
+      }
+      done();
+    };
+    xhr.open('POST', '/rotate', true);
+    xhr.send();
+  });
 }
 
 function pickTheme(name){
   if (!name) return;
   document.getElementById('canvasFile').value = name;
   setPref('canvasFile', name);
+  var cf = document.getElementById('chip-cf');
+  if (cf) cf.innerHTML = '主题 <b>' + esc(name) + '</b>';
   previewTheme(name);
   toast('已选择「' + name + '」，无需重启');
 }
@@ -671,21 +689,26 @@ function uploadTheme(input){
     var text = reader.result;
     status.style.color = '';
     status.textContent = '上传中… ' + text.length + ' 字节';
-    var xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function(){
-      if (this.readyState !== 4) return;
-      if (this.status === 204) {
-        status.textContent = '已保存到设备（' + text.length + ' 字节），下拉选择即生效';
-        toast('上传成功');
-        refreshThemes();
-      } else {
-        status.style.color = '#c0392b';
-        status.textContent = '上传失败 HTTP ' + this.status + '（文件过大或连接中断）';
-      }
-    };
-    xhr.open('POST', '/theme?name=' + name, true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.send(text);
+    qrun(function(done){
+      var xhr = new XMLHttpRequest();
+      xhr.onreadystatechange = function(){
+        if (this.readyState !== 4) return;
+        if (this.status === 204) {
+          delete __previewCache[name];
+          S['canvasfile'] = name;
+          status.textContent = '已保存到设备（' + text.length + ' 字节），已切换生效';
+          toast('上传并切换成功');
+          reloadSettings();
+        } else {
+          status.style.color = '#c0392b';
+          status.textContent = '上传失败 HTTP ' + this.status + '（文件过大或连接中断）';
+        }
+        done();
+      };
+      xhr.open('POST', '/theme?name=' + name, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.send(text);
+    });
   };
   reader.readAsText(file);
 }
@@ -849,8 +872,8 @@ function render(){
       "setPref('canvasFile', document.getElementById('canvasFile').value)");
 
     html += card('上传主题到设备',
-      '把 <code>.json</code> 主题文件直接存进设备闪存（约 896KB 可用）。' +
-      '<b>上传后设备不再依赖网络或电脑</b>，重启即生效。' +
+      '把 <code>.json</code> 主题文件直接存进设备闪存（约 256KB 分区）。' +
+      '<b>上传后设备不再依赖网络或电脑</b>，上传后立即热切换生效。' +
       '文件名取上面「主题描述文件」里填的名字。',
       '<input type="file" id="themeFile" accept=".json,application/json" ' +
       'onchange="uploadTheme(this)" ' +
@@ -917,15 +940,19 @@ function render(){
 }
 
 /* ============ 启动 ============ */
-requestGet('/get', function(req){
-  S = splitHeaders(req);
-  try {
-    render();
-  } catch (e) {
-    document.getElementById('app').innerHTML =
-      '<div class="err"><b>页面渲染失败</b><br>' + esc(e.message) + '</div>';
-  }
-});
+function reloadSettings(){
+  requestGet('/get', function(req){
+    S = splitHeaders(req);
+    try {
+      render();
+    } catch (e) {
+      document.getElementById('app').innerHTML =
+        '<div class="err"><b>页面渲染失败</b><br>' + esc(e.message) + '</div>';
+    }
+  });
+}
+
+reloadSettings();
 
 // 3 秒还没拿到配置就提示（通常是没连上设备）
 setTimeout(function(){

@@ -39,6 +39,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install "platformio>=6.1"
 
+      - name: Run native unit tests
+        run: |
+          pio test -d firmware/ -e native
+        timeout-minutes: 5
+
       - name: Build firmware (esp32dev)
         run: |
           pio run -d firmware/ -e esp32dev -v 2>&1 | tee /tmp/pio.log

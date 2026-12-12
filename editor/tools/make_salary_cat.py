@@ -283,7 +283,9 @@ def main():
     from datetime import datetime
 
     out_dir = os.path.join(os.path.dirname(os.path.dirname(HERE)), "canvas", "themes")
+    preview_dir = os.path.join(os.path.dirname(os.path.dirname(HERE)), "canvas", "previews")
     os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(preview_dir, exist_ok=True)
     demo = datetime(2026, 10, 30, 10, 9, 0)
 
     print("[64x64 全屏动画]")
@@ -294,8 +296,8 @@ def main():
     with open(p64, "w", encoding="utf-8") as f:
         f.write(C.theme_to_json(t64, indent=2))
     print("  %s  %.1f KB" % (p64, os.path.getsize(p64) / 1024.0))
-    _gif(t64, os.path.join(out_dir, "月薪喵-预览.gif"), 1080)
-    _strip(t64, os.path.join(out_dir, "月薪喵-整屏预览.png"),
+    _gif(t64, os.path.join(preview_dir, "月薪喵-预览.gif"), 1080)
+    _strip(t64, os.path.join(preview_dir, "月薪喵-整屏预览.png"),
            (0, 180, 360, 540, 720, 900))
 
     print("[32x32 表盘版]")
@@ -309,8 +311,8 @@ def main():
     with open(p32, "w", encoding="utf-8") as f:
         f.write(C.theme_to_json(t32, indent=2))
     print("  %s  %.1f KB" % (p32, os.path.getsize(p32) / 1024.0))
-    _gif(t32, os.path.join(out_dir, "月薪喵-表盘-预览.gif"), 880)
-    _strip(t32, os.path.join(out_dir, "月薪喵-表盘-整屏预览.png"),
+    _gif(t32, os.path.join(preview_dir, "月薪喵-表盘-预览.gif"), 880)
+    _strip(t32, os.path.join(preview_dir, "月薪喵-表盘-整屏预览.png"),
            (0, 220, 440, 660))
 
 if __name__ == "__main__":

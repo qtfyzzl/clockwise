@@ -10,6 +10,7 @@ enum EventType {
 
 class EventTask {
   public:
+    virtual ~EventTask() = default;
     virtual void execute(EventType event, Sprite* caller) = 0;
 };
 

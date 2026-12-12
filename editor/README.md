@@ -103,7 +103,7 @@ python editor/test_ui.py        # 界面交互自检（会短暂弹窗）
 python editor/build_exe.py      # 打包 exe
 ```
 
-改了固件字体（`firmware/custom-themes/canvas/fonts/*.h`）后重跑 `build_data.py` 再打包，
+改了固件字体（`firmware/lib/canvas/fonts/*.h`）后重跑 `build_data.py` 再打包，
 编辑器里的字宽字高就会跟着变。
 
 文件：
@@ -112,7 +112,10 @@ python editor/build_exe.py      # 打包 exe
 |---|---|
 | `cw_core.py` | 渲染核心：RGB565、GFX 字体、64×64 画布、索引色 PNG、图片压缩、校验、模板 |
 | `canvas_designer.py` | tkinter 界面 |
+| `ui_kit.py` | UI 控件辅助组件 |
 | `build_data.py` | 字体数据提取器 |
 | `build_exe.py` | 打包脚本（含图标生成） |
 | `fontdata.json` | 生成产物，随 exe 打包 |
-| `test_core.py` / `test_ui.py` | 自检 |
+| `test_core.py` / `test_loop.py` / `test_ui.py` | 核心库、动画循环与界面自检 |
+| `verify_snake_firmware.py` | 固件级精灵位移/帧动画仿真校验 |
+| `tools/` | 主题生成与字体提取脚本（`extract_fonts.py`、`make_snake_text.py`、`make_vertical_flow.py`、`make_cover_dog.py`、`make_salary_cat.py`） |

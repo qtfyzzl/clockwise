@@ -41,13 +41,14 @@ static PNG *pngHandle()
     g_png = new PNG();
     if (g_png == nullptr)
     {
-      Serial.printf("[Canvas] PNG 缓冲分配失败 free=%u maxAlloc=%u\n",
-                    ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+      Serial.printf("[Canvas] PNG 缓冲分配失败 free=%lu maxAlloc=%lu\n",
+                    (unsigned long)ESP.getFreeHeap(),
+                    (unsigned long)ESP.getMaxAllocHeap());
     }
     else
     {
-      Serial.printf("[Canvas] PNG 缓冲就绪 size=%u free=%u\n",
-                    (unsigned)sizeof(PNG), ESP.getFreeHeap());
+      Serial.printf("[Canvas] PNG 缓冲就绪 size=%u free=%lu\n",
+                    (unsigned)sizeof(PNG), (unsigned long)ESP.getFreeHeap());
     }
   }
   return g_png;

@@ -19,8 +19,8 @@
 
 产出：
   canvas/snake-text-v2.json
-  canvas/snake-text-v2-preview.gif
-  canvas/snake-text-v2-frame.png
+  canvas/previews/snake-text-v2-preview.gif
+  canvas/previews/snake-text-v2-frame.png
 """
 
 import base64
@@ -31,7 +31,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import cw_core as cw  # noqa: E402
 
 TEXT = "长春光华学院 电信张明达"
@@ -53,10 +53,10 @@ HEAD_COLOR = (255, 226, 40)
 BODY_COLOR = (0, 255, 90)
 BG = (0, 0, 0)
 
-_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_JSON = os.path.join(_ROOT, "canvas", "snake-text-v2.json")
-OUT_GIF = os.path.join(_ROOT, "canvas", "snake-text-v2-preview.gif")
-OUT_FRAME = os.path.join(_ROOT, "canvas", "snake-text-v2-frame.png")
+OUT_GIF = os.path.join(_ROOT, "canvas", "previews", "snake-text-v2-preview.gif")
+OUT_FRAME = os.path.join(_ROOT, "canvas", "previews", "snake-text-v2-frame.png")
 
 
 def glyph_mask(ch):
@@ -146,6 +146,7 @@ def build_theme():
 
 
 def make_preview(theme):
+    os.makedirs(os.path.dirname(OUT_GIF), exist_ok=True)
     frames = []
     t = 0
     while t < LOOP_DELAY:

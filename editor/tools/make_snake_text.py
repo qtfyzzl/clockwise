@@ -21,11 +21,11 @@
 配色：蛇头「长」亮黄，其余青绿 → 像一条发光的蛇从左往右"游"过屏幕。
 
 用法:
-  python make_snake_text.py
+  python editor/tools/make_snake_text.py
 产出:
-  canvas/snake-text.json         主题文件（可直接上传设备）
-  canvas/snake-text-preview.gif  动画预览
-  canvas/snake-text-frame.png    两帧静态对照
+  canvas/snake-text.json                   主题文件（可直接上传设备）
+  canvas/previews/snake-text-preview.gif   动画预览
+  canvas/previews/snake-text-frame.png     两帧静态对照
 """
 
 import base64
@@ -35,7 +35,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import cw_core as cw  # noqa: E402
 
 TEXT = "长春光华学院 电信张明达"
@@ -63,10 +63,10 @@ FRAME_DELAY = 50         # ms/帧 → 39 帧 ≈ 1950ms，配合 loopDelay 2s
 LOOP_DELAY = 2000        # 每 2s 回到第 0 帧（偶数秒对齐）
 JSON_BUDGET = 15000      # 留余量，固件 doc=16384
 
-_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_JSON = os.path.join(_ROOT, "canvas", "snake-text.json")
-OUT_GIF = os.path.join(_ROOT, "canvas", "snake-text-preview.gif")
-OUT_FRAME = os.path.join(_ROOT, "canvas", "snake-text-frame.png")
+OUT_GIF = os.path.join(_ROOT, "canvas", "previews", "snake-text-preview.gif")
+OUT_FRAME = os.path.join(_ROOT, "canvas", "previews", "snake-text-frame.png")
 
 
 def glyph_mask(ch):
@@ -162,6 +162,7 @@ def build_theme(step):
 
 
 def make_preview(theme):
+    os.makedirs(os.path.dirname(OUT_GIF), exist_ok=True)
     frames = []
     step_ms = FRAME_DELAY
     t = 0

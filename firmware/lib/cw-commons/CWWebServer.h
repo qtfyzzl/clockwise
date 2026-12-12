@@ -17,10 +17,6 @@
 #include <algorithm>
 #include <CWPreferences.h>
 
-#ifndef CLOCKFACE_NAME
-#define CLOCKFACE_NAME "UNKNOWN"
-#endif
-
 struct ClockwiseWebServer
 {
   // ---- 超时与分块大小（集中在这里，避免散落成魔法数字）----

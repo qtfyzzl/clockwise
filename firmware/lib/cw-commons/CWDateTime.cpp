@@ -1,6 +1,9 @@
 #include "CWDateTime.h"
 #include "CWPreferences.h"
 
+#include <sys/time.h>
+#include <stdlib.h>
+
 void CWDateTime::begin(const char *timeZone, bool use24format, const char *ntpServer = NTP_SERVER, const char *posixTZ = "")
 {
   Serial.printf("[Time] NTP Server: %s, Timezone: %s\n", ntpServer, timeZone);
@@ -53,6 +56,14 @@ void CWDateTime::begin(const char *timeZone, bool use24format, const char *ntpSe
     }
   }
 
+  // 同步 POSIX 时区到系统 libc（供 OfflineClock 等 localtime_r 调用使用）
+  const String activePosix = myTZ.getPosix();
+  if (activePosix.length() > 0) {
+    const char *sysTz = (activePosix == "UTC") ? "UTC0" : activePosix.c_str();
+    setenv("TZ", sysTz, 1);
+    tzset();
+  }
+
   this->use24hFormat = use24format;
 
   // NTP 同步：主服务器失败时自动换备用服务器重试，确保时间能真正同步。
@@ -61,10 +72,23 @@ void CWDateTime::begin(const char *timeZone, bool use24format, const char *ntpSe
   // 系统 time() 恒为 1970，会误判「所有服务器失败」。
   const char *servers[] = { ntpServer, "ntp.aliyun.com", "ntp1.aliyun.com", "time.google.com" };
   bool timeValid = false;
-  for (const char *srv : servers)
+  for (size_t i = 0; i < sizeof(servers) / sizeof(servers[0]); i++)
   {
+    const char *srv = servers[i];
     if (!srv || strlen(srv) == 0)
       continue;
+    bool dup = false;
+    for (size_t j = 0; j < i; j++)
+    {
+      if (servers[j] && strcmp(servers[j], srv) == 0)
+      {
+        dup = true;
+        break;
+      }
+    }
+    if (dup)
+      continue;
+
     ezt::setServer(String(srv));
     ezt::updateNTP();
     waitForSync(8);
@@ -72,6 +96,10 @@ void CWDateTime::begin(const char *timeZone, bool use24format, const char *ntpSe
     if (ezNow > 1700000000UL)
     {
       timeValid = true;
+      struct timeval tv;
+      tv.tv_sec = (time_t)ezNow;
+      tv.tv_usec = 0;
+      settimeofday(&tv, nullptr);
       Serial.printf("[Time] NTP 同步成功（%s），ezTime=%lu\n", srv, ezNow);
       break;
     }

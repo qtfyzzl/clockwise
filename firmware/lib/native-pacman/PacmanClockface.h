@@ -23,7 +23,11 @@ class PacmanClockface: public IClockface {
   private:
     const int MAP_SIZE = 12;
     Adafruit_GFX* _display;
-    CWDateTime* _dateTime;
+    CWDateTime* _dateTime = nullptr;
+    Pacman* _pacman = nullptr;
+    unsigned long _lastMillis = 0;
+    unsigned long _lastMillisTime = 0;
+    unsigned long _lastMillisSec = 0;
     bool pacmanState = true;
     bool show_seconds = true;
 
@@ -102,6 +106,7 @@ class PacmanClockface: public IClockface {
     
   public:
     PacmanClockface(Adafruit_GFX* display);
+    ~PacmanClockface();
     void setup(CWDateTime *dateTime);
     void update();
 };

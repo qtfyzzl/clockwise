@@ -4,6 +4,7 @@
 #include <time.h>
 #include <sys/time.h>
 #include <stdlib.h>
+#include <ezTime.h>
 
 #include <CWPreferences.h>
 
@@ -23,11 +24,14 @@ namespace time_store
 {
   void applyTimeZone()
   {
-    const String posix = ClockwiseParams::getInstance()->manualPosix;
+    ClockwiseParams *p = ClockwiseParams::getInstance();
+    // 优先使用用户手动填的 POSIX 串，其次回退到上次在线解析并缓存的 POSIX 串
+    const String &posix = (p->manualPosix.length() > 0) ? p->manualPosix : p->cachedPosix;
     if (posix.length() == 0)
-      return;   // 用户没填手动 POSIX，交给 ezTime / configTime 处理
+      return;
 
-    setenv("TZ", posix.c_str(), 1);
+    const char *sysTz = (posix == "UTC") ? "UTC0" : posix.c_str();
+    setenv("TZ", sysTz, 1);
     tzset();
   }
 
@@ -51,7 +55,9 @@ namespace time_store
 
   void saveIfDue()
   {
-    const time_t now = time(nullptr);
+    // 优先取 ezTime 的软件时间（NTP 同步直接更新它），离线未同步时回退系统时间
+    const time_t ezNow = ezt::now();
+    const time_t now = (ezNow >= MIN_VALID_EPOCH) ? ezNow : time(nullptr);
     if (now < MIN_VALID_EPOCH)
       return;                                  // 时间还不可信，存了反而污染存档
 

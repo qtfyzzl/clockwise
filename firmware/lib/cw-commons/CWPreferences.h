@@ -160,8 +160,6 @@ struct ClockwiseParams
         canvasFile = preferences.getString(PREF_CANVAS_FILE, "");
         // 默认沿用 Canvas：老设备升级后行为不变
         clockfaceEngine = preferences.getString(PREF_CLOCKFACE_ENGINE, "canvas");
-        // 默认沿用 Canvas：老设备升级后行为不变
-        clockfaceEngine = preferences.getString(PREF_CLOCKFACE_ENGINE, "canvas");
         autoRotate = preferences.getBool(PREF_AUTO_ROTATE, false);
         lastEpoch = preferences.getULong(PREF_LAST_EPOCH, 0);
         manualPosix = preferences.getString(PREF_MANUAL_POSIX, "");

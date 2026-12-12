@@ -3,9 +3,6 @@
 #include "PNGRender.h"
 #include <SPIFFS.h>
 
-// static：两个主题同时编译时，同名的文件级全局会在链接期冲突
-static unsigned long lastMillis = 0;
-
 // 缓冲大小直接影响网络：本机实测
 //   doc=16KB -> 空闲堆 142KB -> 网络正常（连续跑了几小时）
 //   doc=48KB -> 空闲堆 108KB -> 能连上热点(DHCP)，但 TCP 握手都完不成
@@ -26,9 +23,16 @@ CanvasClockface::CanvasClockface(Adafruit_GFX *display)
 void CanvasClockface::setup(CWDateTime *dateTime)
 {
   this->_dateTime = dateTime;
+  _loaded = false;
+  _spriteInfoLogged = false;
+  _lastMillis = 0;
+  sprites.clear();
+  doc.clear();
+
   drawSplashScreen(0xFFE0, "Downloading");
 
-  if (deserializeDefinition()) {
+  _loaded = deserializeDefinition();
+  if (_loaded) {
     clockfaceSetup();
   }
 }
@@ -44,14 +48,17 @@ void CanvasClockface::drawSplashScreen(uint16_t color, const char *msg) {
 
 void CanvasClockface::update()
 {
+  if (!_loaded)
+    return;
+
   // Render animation
   clockfaceLoop();
 
   // Update Date/Time - Using a fixed interval (1000 milliseconds)
-  if (millis() - lastMillis >= 1000)
+  if (millis() - _lastMillis >= 1000)
   {
     refreshDateTime();
-    lastMillis = millis();
+    _lastMillis = millis();
   }
 }
 
@@ -225,9 +232,8 @@ void CanvasClockface::createSprites()
 
 bool CanvasClockface::handleSpriteAnimation(std::shared_ptr<CustomSprite>& sprite) {
     // 一次性诊断：把精灵的实际参数打出来，出问题时不用再靠猜
-    static bool spriteInfoLogged = false;
-    if (!spriteInfoLogged) {
-        spriteInfoLogged = true;
+    if (!_spriteInfoLogged) {
+        _spriteInfoLogged = true;
         JsonArrayConst frames = doc["sprites"][sprite->_spriteReference].as<JsonArrayConst>();
         Serial.printf("[Canvas] 精灵 ref=%u 帧数=%u 尺寸=%ux%u 位置=(%d,%d) frameDelay=%u loopDelay=%u\n",
                       (unsigned)sprite->_spriteReference,
@@ -290,7 +296,7 @@ bool CanvasClockface::handleSpriteMovement(std::shared_ptr<CustomSprite>& sprite
     int8_t moveInitialY = doc["loop"][sprite->_spriteReference]["y"].as<int8_t>() ?: 0;
     int8_t moveTargetX = doc["loop"][sprite->_spriteReference]["moveTargetX"].as<int8_t>() ?: -1;
     int8_t moveTargetY = doc["loop"][sprite->_spriteReference]["moveTargetY"].as<int8_t>() ?: -1;
-    bool shouldReturnToOrigin = doc["loop"][sprite->_spriteReference]["shouldReturnToOrigin"].as<bool>() ?: false;
+    bool shouldReturnToOrigin = doc["loop"][sprite->_spriteReference]["shouldReturnToOrigin"] | false;
 
     bool moved = false;
 

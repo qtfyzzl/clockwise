@@ -64,10 +64,11 @@ namespace offline_clock
     //（snoopy 左上图、zzz 精灵、右上 datetime 等）。
     display->clearScreen();
 
-    // 时间是否可信：用 ezTime 的软件时间（ezt::now()），不是系统 time()。
-    // ezTime 的 setTime() 只更新内部 _last_sync_time，不调用 settimeofday，
-    // 所以系统 time(nullptr) 恒为 1970，会误判为「时间无效」显示成 --:--。
-    const time_t now = ezt::now();
+    // 联网后 ezTime 维护软件时间（ezt::now()）；断网恢复时由 time_store::restore()
+    // 写入系统时间（time(nullptr)）。两边都查，既能拿到准确 NTP，也不丢离线恢复的时间。
+    const time_t ezNow = ezt::now();
+    const time_t sysNow = time(nullptr);
+    const time_t now = (ezNow > 1700000000L) ? ezNow : sysNow;
     const bool timeValid = (now > 1700000000L);
     int8_t h1 = -1, h2 = -1, m1 = -1, m2 = -1;
 

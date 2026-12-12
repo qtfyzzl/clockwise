@@ -62,6 +62,20 @@ cd dist
 
 ---
 
+## 仓库目录分类
+
+| 目录 | 说明 |
+|---|---|
+| `firmware/` | ESP32 PlatformIO 固件源码（`src/` 核心流程与引擎调度、`lib/` 引擎与公共服务、`test/` 原生与嵌入式测试） |
+| `canvas/` | Canvas JSON 主题规范、本地主题库（`themes/` 纯 JSON）、预览图（`previews/`） |
+| `editor/` | 桌面端主题设计器与源码（`tools/` 放主题生成与字体提取脚本） |
+| `dist/` | 预编译固件（`firmware.bin`）、双分区引导文件与一键串口烧录脚本（`flash.bat` / `flash.ps1`） |
+| `tools/` | 命令行维护脚本（`gzip_page.py`、`check_theme.py`、`upload_themes.py` 等） |
+| `hardware/` | HUB75 面板接线图与硬件电路资料 |
+| `docs/` | 技术架构、使用指南、交接文档（`HANDOFF_TO_GEMINI.md`）与功能演示文稿（`presentations/`） |
+
+---
+
 <details>
 <summary>📖 以下为上游英文原文（README 原内容）</summary>
 

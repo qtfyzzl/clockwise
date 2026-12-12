@@ -1,20 +1,21 @@
 #include "PacmanClockface.h"
 
-
-static unsigned long lastMillis = 0;   // static：多个主题同时编译时会重名
-static unsigned long lastMillisTime = 0;   // static：多个主题同时编译时会重名
-static unsigned long lastMillisSec = 0;   // static：多个主题同时编译时会重名
-
-
-Pacman *pacman;
-
 PacmanClockface::PacmanClockface(Adafruit_GFX* display) {
   _display = display;
   Locator::provide(display);
 }
 
+PacmanClockface::~PacmanClockface() {
+  delete _pacman;
+  _pacman = nullptr;
+}
+
 void PacmanClockface::setup(CWDateTime *dateTime) {
   this->_dateTime = dateTime;
+  _lastMillis = 0;
+  _lastMillisTime = 0;
+  _lastMillisSec = 0;
+  memcpy(_MAP, _MAP_CONST, sizeof(_MAP_CONST));
   Locator::getDisplay()->setFont(&hourFont);
   randomSeed(dateTime->getMilliseconds() + millis());
   drawMap();
@@ -23,9 +24,11 @@ void PacmanClockface::setup(CWDateTime *dateTime) {
 
 void PacmanClockface::update()
 {
+  if (!_pacman)
+    return;
 
   // Seconds blink  
-  if ((millis() - lastMillisSec) >= 1000) {
+  if ((millis() - _lastMillisSec) >= 1000) {
     
     if (show_seconds) {
       Locator::getDisplay()->fillRect(31, 24, 2, 2, 0xFE40);
@@ -36,25 +39,25 @@ void PacmanClockface::update()
     }
 
     show_seconds = !show_seconds;
-    lastMillisSec = millis();
+    _lastMillisSec = millis();
   }
 
   // Clock
-  if (millis() - lastMillisTime >= 60000) {
+  if (millis() - _lastMillisTime >= 60000) {
 
     updateClock();
     
-    lastMillisTime = millis();
+    _lastMillisTime = millis();
   }
 
 
   // Pacman
-  if (millis() - lastMillis >= 75) {
+  if (millis() - _lastMillis >= 75) {
     
     bool fullBlock = // X axis
-                     ((pacman->_direction == Direction::LEFT || pacman->_direction == Direction::RIGHT) && (pacman->getX()-2) % 5 == 0) ||
+                     ((_pacman->_direction == Direction::LEFT || _pacman->_direction == Direction::RIGHT) && (_pacman->getX()-2) % 5 == 0) ||
                      // Y axis
-                     ((pacman->_direction == Direction::UP || pacman->_direction == Direction::DOWN) && (pacman->getY()-2) % 5 == 0);
+                     ((_pacman->_direction == Direction::UP || _pacman->_direction == Direction::DOWN) && (_pacman->getY()-2) % 5 == 0);
 
     
     if (fullBlock) {
@@ -62,12 +65,12 @@ void PacmanClockface::update()
       MapBlock nextBlk = nextBlock();
 
       //change block to empty where pacman passes
-      _MAP[(pacman->getY()-2)/5][(pacman->getX()-2)/5] = MapBlock::EMPTY;
+      _MAP[(_pacman->getY()-2)/5][(_pacman->getX()-2)/5] = MapBlock::EMPTY;
 
-      directionDecision(nextBlk, (pacman->_direction == Direction::LEFT || pacman->_direction == Direction::RIGHT));
+      directionDecision(nextBlk, (_pacman->_direction == Direction::LEFT || _pacman->_direction == Direction::RIGHT));
 
       if (nextBlk == MapBlock::SUPER_FOOD) {
-        pacman->setState(Pacman::State::INVENCIBLE);
+        _pacman->setState(Pacman::State::INVENCIBLE);
       }
 
       if (countBlocks(MapBlock::FOOD) == 0) {
@@ -76,13 +79,10 @@ void PacmanClockface::update()
     }
 
 
-    pacman->update();
+    _pacman->update();
 
-    lastMillis = millis();
+    _lastMillis = millis();
   }
-
-  
-  
 }
 
 
@@ -129,13 +129,13 @@ void PacmanClockface::directionDecision(MapBlock nextBlk, bool moving_axis_x) {
   if (contains(nextBlk, PACMAN_BLOCKING_BLOCKS)) {
     turnRandom();
   } else if (moving_axis_x && contains(nextBlock(Direction::DOWN), PACMAN_MOVING_BLOCKS) && random(100) % 2 == 0) {
-    pacman->turn(Direction::DOWN);
+    _pacman->turn(Direction::DOWN);
   } else if (moving_axis_x && contains(nextBlock(Direction::UP), PACMAN_MOVING_BLOCKS) && random(100) % 2 == 0) {
-    pacman->turn(Direction::UP);
+    _pacman->turn(Direction::UP);
   } else if (!moving_axis_x && contains(nextBlock(Direction::LEFT), PACMAN_MOVING_BLOCKS) && random(100) % 2 == 0) {
-    pacman->turn(Direction::LEFT);
+    _pacman->turn(Direction::LEFT);
   } else if (!moving_axis_x && contains(nextBlock(Direction::RIGHT), PACMAN_MOVING_BLOCKS) && random(100) % 2 == 0) {
-    pacman->turn(Direction::RIGHT);
+    _pacman->turn(Direction::RIGHT);
   }
 
 }
@@ -168,7 +168,7 @@ void PacmanClockface::turnRandom() {
   //pacman->_state = Pacman::State::TURNING;
 
   do {
-    pacman->turn(static_cast<Direction>(dir));
+    _pacman->turn(static_cast<Direction>(dir));
     dir = random(4);
     //dir++;
 
@@ -176,12 +176,12 @@ void PacmanClockface::turnRandom() {
   } while (!contains(nextBlock(), PACMAN_MOVING_BLOCKS));
 
   Serial.print("New direction: ");
-  Serial.println(pacman->_direction);
+  Serial.println(_pacman->_direction);
 }
 
 
 PacmanClockface::MapBlock PacmanClockface::nextBlock() {
-  return nextBlock(pacman->_direction);
+  return nextBlock(_pacman->_direction);
 }
 
 PacmanClockface::MapBlock PacmanClockface::nextBlock(Direction dir) {
@@ -189,23 +189,23 @@ PacmanClockface::MapBlock PacmanClockface::nextBlock(Direction dir) {
   PacmanClockface::MapBlock map_block = PacmanClockface::MapBlock::OUT_OF_MAP;
 
   if (dir == Direction::RIGHT) {
-    if (pacman->getX()+pacman->SPRITE_SIZE < MAP_MAX_POS) {
-      map_block = static_cast<MapBlock>(_MAP[(pacman->getY()-2)/5][((pacman->getX()-2)/5)+1]);
+    if (_pacman->getX()+_pacman->SPRITE_SIZE < MAP_MAX_POS) {
+      map_block = static_cast<MapBlock>(_MAP[(_pacman->getY()-2)/5][((_pacman->getX()-2)/5)+1]);
     }
     
   } else if (dir == Direction::DOWN) {
-    if (pacman->getY()+pacman->SPRITE_SIZE < MAP_MAX_POS) {
-      map_block = static_cast<MapBlock>(_MAP[((pacman->getY()-2)/5)+1][(pacman->getX()-2)/5]);
+    if (_pacman->getY()+_pacman->SPRITE_SIZE < MAP_MAX_POS) {
+      map_block = static_cast<MapBlock>(_MAP[((_pacman->getY()-2)/5)+1][(_pacman->getX()-2)/5]);
     }
   } else if (dir == Direction::LEFT) {
 
-    if ((pacman->getX()-2) > 0) {
-      map_block = static_cast<MapBlock>(_MAP[(pacman->getY()-2)/5][((pacman->getX()-2)/5)-1]);
+    if ((_pacman->getX()-2) > 0) {
+      map_block = static_cast<MapBlock>(_MAP[(_pacman->getY()-2)/5][((_pacman->getX()-2)/5)-1]);
     }
 
   } else if (dir == Direction::UP) {
-    if ((pacman->getY()-2) > 0) {
-      map_block = static_cast<MapBlock>(_MAP[((pacman->getY()-2)/5)-1][((pacman->getX()-2)/5)]);
+    if ((_pacman->getY()-2) > 0) {
+      map_block = static_cast<MapBlock>(_MAP[((_pacman->getY()-2)/5)-1][((_pacman->getX()-2)/5)]);
     }
   }
 
@@ -256,7 +256,8 @@ void PacmanClockface::drawMap()
       } else if (_MAP[j][i] == MapBlock::SUPER_FOOD) {
         Locator::getDisplay()->fillRect((i*5)+3,(j*5)+3,3,3,spcfood_color);
       } else if (_MAP[j][i] == MapBlock::PACMAN) {
-        pacman = new Pacman((i*5)+2,(j*5)+2);
+        delete _pacman;
+        _pacman = new Pacman((i*5)+2,(j*5)+2);
 
         // Locator::getDisplay()->drawRGBBitmap((i*5)+2,(j*5)+2, _PACMAN_2, 5, 5);
         // pacmanState = !pacmanState;

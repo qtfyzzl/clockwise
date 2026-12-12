@@ -2,7 +2,7 @@
 """从固件源码里抽取 Adafruit GFX 字体的真实字形数据，供编辑器像素级预览。
 
 输入：
-  firmware/custom-themes/canvas/fonts/{hour8pt7b,minute7pt7b,atari}.h
+  firmware/lib/canvas/fonts/{hour8pt7b,minute7pt7b,atari}.h
   firmware/lib/cw-commons/picopixel.h
 输出：
   editor/web/js/fonts.json
@@ -20,9 +20,9 @@ EDITOR = os.path.dirname(HERE)
 REPO = os.path.dirname(EDITOR)
 
 SRC = {
-    "big": ("firmware/custom-themes/canvas/fonts/hour8pt7b.h", "hour8pt7b"),
-    "medium": ("firmware/custom-themes/canvas/fonts/minute7pt7b.h", "minute7pt7b"),
-    "square": ("firmware/custom-themes/canvas/fonts/atari.h", "atariFont"),
+    "big": ("firmware/lib/canvas/fonts/hour8pt7b.h", "hour8pt7b"),
+    "medium": ("firmware/lib/canvas/fonts/minute7pt7b.h", "minute7pt7b"),
+    "square": ("firmware/lib/canvas/fonts/atari.h", "atariFont"),
     "picopixel": ("firmware/lib/cw-commons/picopixel.h", "Picopixel"),
 }
 

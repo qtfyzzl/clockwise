@@ -17,6 +17,7 @@ import cw_core as C  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 GIF = r"C:\Users\26541\Pictures\二次元\6a1208acd1fd4IET.gif"
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "canvas", "themes")
+PREVIEW = os.path.join(os.path.dirname(os.path.dirname(HERE)), "canvas", "previews")
 
 BG = (255, 255, 255)    # 白色背景板
 N_FRAMES = 12           # 抽帧数
@@ -161,9 +162,10 @@ def main():
         f.write(C.theme_to_json(theme, indent=2))
     print("主题 %s  %.1f KB" % (path, os.path.getsize(path) / 1024.0))
 
+    os.makedirs(PREVIEW, exist_ok=True)
     imgs = [C.render_theme_animated(theme, t).resize((256, 256), Image.NEAREST)
             for t in range(0, LOOP_DELAY, 50)]
-    gif_path = os.path.join(OUT, "捂嘴小狗-预览.gif")
+    gif_path = os.path.join(PREVIEW, "捂嘴小狗-预览.gif")
     imgs[0].save(gif_path, save_all=True, append_images=imgs[1:],
                  duration=50, loop=0, optimize=True)
 
@@ -174,7 +176,7 @@ def main():
     for i, t in enumerate(sel):
         strip.paste(C.render_theme_animated(theme, t * FRAME_DELAY).resize(
             (w, w), Image.NEAREST), (i * (w + gap), 0))
-    strip.save(os.path.join(OUT, "捂嘴小狗-整屏预览.png"))
+    strip.save(os.path.join(PREVIEW, "捂嘴小狗-整屏预览.png"))
     print("预览完成")
 
 

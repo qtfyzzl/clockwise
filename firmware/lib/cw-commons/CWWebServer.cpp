@@ -165,7 +165,7 @@ void ClockwiseWebServer::handleHttpRequest()
   if (force_restart)
     StatusController::getInstance()->forceRestart();
 
-  WiFiClient client = server.available();
+  WiFiClient client = server.accept();
   if (!client)
     return;
 
@@ -317,19 +317,19 @@ void ClockwiseWebServer::applySetting(const String &key, const String &value)
   ClockwiseParams *p = ClockwiseParams::getInstance();
   p->load();
 
-    if (key == p->PREF_DISPLAY_BRIGHT)
-    {
-      // 亮度必须钳位：displayBright 是 uint8_t，toInt() 出负值或 >255 会回绕。
-      // 更严重的是高亮度会抽干 5V 电源（实测 200 附近就掉电重启），
-      // 所以上限压到 DISPLAY_BRIGHT_MAX，前端滑条也同步这个上限。
-      int32_t b = value.toInt();
-      if (b < 0) b = 0;
-      if (b > DISPLAY_BRIGHT_MAX) b = DISPLAY_BRIGHT_MAX;
-      p->displayBright = (uint8_t)b;
-      Serial.printf("[Cfg] 亮度 -> %u（已钳位到 0..%u）\n",
-                    (unsigned)p->displayBright, (unsigned)DISPLAY_BRIGHT_MAX);
-    }
-    else if (key == p->PREF_WIFI_SSID)
+  if (key == p->PREF_DISPLAY_BRIGHT)
+  {
+    // 亮度必须钳位：displayBright 是 uint8_t，toInt() 出负值或 >255 会回绕。
+    // 更严重的是高亮度会抽干 5V 电源（实测 200 附近就掉电重启），
+    // 所以上限压到 DISPLAY_BRIGHT_MAX，前端滑条也同步这个上限。
+    int32_t b = value.toInt();
+    if (b < 0) b = 0;
+    if (b > DISPLAY_BRIGHT_MAX) b = DISPLAY_BRIGHT_MAX;
+    p->displayBright = (uint8_t)b;
+    Serial.printf("[Cfg] 亮度 -> %u（已钳位到 0..%u）\n",
+                  (unsigned)p->displayBright, (unsigned)DISPLAY_BRIGHT_MAX);
+  }
+  else if (key == p->PREF_WIFI_SSID)
     p->wifiSsid = value;
   else if (key == p->PREF_WIFI_PASSWORD)
     p->wifiPwd = value;
@@ -386,10 +386,6 @@ void ClockwiseWebServer::applySetting(const String &key, const String &value)
   }
 
   p->save();
-
-  // 改完立即生效的两项：亮度直接写寄存器，主题留到下个 /restart
-  if (key == p->PREF_DISPLAY_BRIGHT)
-    Serial.printf("[Cfg] 亮度 -> %u\n", (unsigned)p->displayBright);
 }
 
 // ---------------------------------------------------------------- 端点实现
@@ -632,6 +628,8 @@ void ClockwiseWebServer::handleThemeUpload(WiFiClient &client, const String &nam
   {
     p->canvasFile = name;
     p->save();
+    // 触发主循环热重载，上传同名或新主题后无需手动重启即可看到效果
+    pendingCanvasReload = true;
   }
   else
   {
@@ -664,6 +662,7 @@ void ClockwiseWebServer::handleThemeDelete(WiFiClient &client, const String &nam
     const std::vector<String> rest = listLocalThemes();
     p->canvasFile = rest.empty() ? "" : rest[0];
     p->save();
+    pendingCanvasReload = true;
     Serial.printf("[FS] 当前主题被删除，切换到 '%s'\n", p->canvasFile.c_str());
   }
 

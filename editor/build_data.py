@@ -16,7 +16,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "firmware", "custom-themes", "canvas", "fonts")
+FONT_DIR = os.path.join(ROOT, "firmware", "lib", "canvas", "fonts")
 COMMONS_DIR = os.path.join(ROOT, "firmware", "lib", "cw-commons")
 GLCDFONT_CANDIDATES = [
     os.path.expanduser("~/.platformio/.cache/tmp/pkg-installing-odkdiuq4/glcdfont.c"),
